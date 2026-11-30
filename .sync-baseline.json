@@ -2,7 +2,7 @@
   "upstream": "https://github.com/cursor/plugins",
   "path": "pstack",
   "upstream_version": "0.15.2",
-  "baseline_sha": "6ed0f7a9504f577d7529064103cecce9be7dfc5e",
-  "baseline_date": "2026-09-20",
+  "baseline_sha": "837719080ab799afe01f1ed142f0feb64a6302bf",
+  "baseline_date": "2026-11-30",
   "note": "Last upstream commit this port has been reconciled against. Host-compatible changes are applied to the portable catalog in .agents/skills. Cursor-only additions are reviewed and intentionally omitted."
 }

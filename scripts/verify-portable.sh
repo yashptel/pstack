@@ -80,6 +80,20 @@ if [ -n "$forbidden" ]; then
 	exit 1
 fi
 
+# The Skills CLI copies only .agents/skills, so a relative link must land on a
+# file inside the catalog.
+catalog_real=$(cd "$skills_root" && pwd -P)
+while IFS= read -r doc; do
+	doc_dir=$(dirname "$doc")
+	while IFS= read -r target; do
+		case "$target" in http://* | https://* | mailto:* | '#'*) continue ;; esac
+		path="$doc_dir/${target%%#*}"
+		[ -e "$path" ] || fail "broken link in ${doc#$root/}: $target"
+		target_dir=$(cd "$(dirname "$path")" && pwd -P)
+		case "$target_dir/" in "$catalog_real"/*) ;; *) fail "link leaves the catalog in ${doc#$root/}: $target" ;; esac
+	done < <(grep -oE '\]\([^) ]+\)' "$doc" | sed -E 's/^\]\(//; s/\)$//')
+done < <(find "$skills_root" -name node_modules -prune -o -name '*.md' -print)
+
 poteto_root="$skills_root/poteto-mode"
 [ -d "$poteto_root" ] || fail "missing poteto-mode skill"
 
@@ -97,7 +111,6 @@ playbooks/hillclimb.md
 playbooks/investigation.md
 playbooks/multi-phase-plan.md
 playbooks/opening-a-pr.md
-playbooks/orchestrate.md
 playbooks/pause-safely.md
 playbooks/perf-issue.md
 playbooks/prototype.md
@@ -109,12 +122,8 @@ playbooks/trace-forensics.md
 playbooks/visual-parity.md
 playbooks/worktree-cleanup.md
 references/bugbot-triage.md
-references/plan.md
 scripts/bootstrap.ts
 scripts/bun.lock
-scripts/orch/orch.test.ts
-scripts/orch/orch.ts
-scripts/orch/store.ts
 scripts/package.json
 scripts/watch-pr/cli.test.ts
 scripts/watch-pr/cli.ts
@@ -129,6 +138,7 @@ scripts/watch-pr/types.compile.ts
 scripts/watch-pr/types.ts
 scripts/watch-pr/watch-pr
 scripts/worktree-audit.sh
+worker.md
 EOF
 )
 actual_poteto_files=$(cd "$poteto_root" && find . -name node_modules -prune -o -type f -print | sed 's#^\./##' | LC_ALL=C sort)
