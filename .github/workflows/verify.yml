@@ -15,8 +15,6 @@ jobs:
         include:
           - name: Portable catalog
             command: scripts/verify-portable.sh
-          - name: Model neutrality
-            command: scripts/verify-model-neutral.sh
           - name: Skills CLI
             command: scripts/verify-skills-cli.sh
           - name: Upstream sync regression

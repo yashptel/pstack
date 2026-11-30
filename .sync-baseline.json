@@ -4,5 +4,5 @@
   "upstream_version": "0.15.2",
   "baseline_sha": "6ed0f7a9504f577d7529064103cecce9be7dfc5e",
   "baseline_date": "2026-09-20",
-  "note": "Last upstream commit this port has been reconciled against. Host-compatible changes are applied to the host trees and portable catalog; Cursor-only additions are reviewed and intentionally omitted."
+  "note": "Last upstream commit this port has been reconciled against. Host-compatible changes are applied to the portable catalog in .agents/skills. Cursor-only additions are reviewed and intentionally omitted."
 }

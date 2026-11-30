@@ -1,16 +1,16 @@
 # Set up pstack
 
-In this page you install the plugin, pick which models pstack uses, and run your first task. Setup is one command plus a short conversation.
+In this page you install the skills, pick which models pstack uses, and run your first task. Setup is one command plus a short conversation.
 
-## Install the plugin
+## Install the skills
 
-Install for your host:
+Install the catalog with the [Skills CLI](https://www.skills.sh/docs/cli):
 
 ```text
-See the install commands in the repo README.
+npx skills add yashptel/pstack --all
 ```
 
-Your host confirms the plugin is installed.
+The CLI copies every skill into the skills directory of each agent it supports. Add `--global` to install them for every project.
 
 ## Pick your models
 
@@ -20,7 +20,7 @@ Run:
 /setup-pstack
 ```
 
-[`/setup-pstack`](../../claude-code/skills/setup-pstack/SKILL.md) detects the models you have access to, shows you each role (code delegates, judgment, the review panels), and asks what you want. Answer the questions. It writes `~/.claude/pstack-models.md` (Claude Code) or `~/.codex/pstack-models.md` (Codex), a small file every pstack skill reads.
+[`/setup-pstack`](../../.agents/skills/setup-pstack/SKILL.md) detects the models you have access to, shows you each role (code delegates, judgment, the review panels), and asks what you want. Answer the questions. It writes your choices to your host's model configuration, a small rule every pstack skill reads.
 
 You only override what you care about. A role with no line in the rule follows the current host model. To restore that behavior later, delete the role's line, or just run `/setup-pstack` again.
 
@@ -28,9 +28,9 @@ You might be wondering what happens if you use Auto. Set a role to `inherit-pare
 
 ## Accept the verification offer, or don't
 
-At the end of setup, `/setup-pstack` looks for a way to prove app behavior in your project, either a `verify-*` skill or an existing harness. If it finds neither, it offers once to generate one with [`/create-verification-skill`](../../claude-code/skills/create-verification-skill/SKILL.md).
+At the end of setup, `/setup-pstack` looks for a way to prove app behavior in your project, either a `verify-*` skill or an existing harness. If it finds neither, it offers once to generate one with [`/create-verification-skill`](../../.agents/skills/create-verification-skill/SKILL.md).
 
-Say yes and it writes `.claude/skills/verify-<app>/` (or `.agents/skills/verify-<app>/` on Codex), a project-local skill that teaches agents to drive your app the way a user does. It proves the skill works once before handing it over. Say no and setup moves on. You can run `/create-verification-skill` yourself any time. [Verify and ship](./06-verify-and-ship.md#create-a-project-verification-skill) covers when it earns its place.
+Say yes and it writes `.agents/skills/verify-<app>/`, a project-local skill that teaches agents to drive your app the way a user does. It proves the skill works once before handing it over. Say no and setup moves on. You can run `/create-verification-skill` yourself any time. [Verify and ship](./06-verify-and-ship.md#create-a-project-verification-skill) covers when it earns its place.
 
 After setup, start a new chat. The model rule applies to new sessions.
 
