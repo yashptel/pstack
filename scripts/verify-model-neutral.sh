@@ -5,7 +5,7 @@ root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 
 model_pattern='(^|[^[:alnum:]_])(gpt-[0-9][[:alnum:]._-]*|claude-[[:alnum:]._-]+|grok-[0-9][[:alnum:]._-]*|o[1-9][[:alnum:]._-]*|sonnet|opus|haiku|fable|gemini|deepseek|qwen|mistral|llama)([^[:alnum:]_]|$)'
 set +e
-matches=$(LC_ALL=C grep -RinE -- "$model_pattern" "$root/claude-code/skills" "$root/codex/skills" 2>/dev/null)
+matches=$(LC_ALL=C grep -RinE --exclude-dir=node_modules -- "$model_pattern" "$root/claude-code/skills" "$root/codex/skills" 2>/dev/null)
 status=$?
 set -e
 

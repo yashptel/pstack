@@ -336,10 +336,10 @@ function isBugbot(comment: T.ReviewComment | null): boolean {
   const body = comment.body.toLowerCase();
   return (
     author.includes("bugbot") ||
-    (author === "automated-review" &&
+    (author === "cursor" &&
       [
         "bugbot",
-        "automation_id",
+        "cursor_automation_id",
         "agentic security review",
         "description start",
         "severity",
@@ -350,7 +350,7 @@ function passKey(comment: T.ReviewComment | null): string | null {
   if (comment === null) return null;
   for (const pattern of [
     /RUN_ID:\s*([a-zA-Z0-9_.:-]+)/,
-    /AUTOMATION_ID:\s*([a-zA-Z0-9_.:-]+)/,
+    /CURSOR_AUTOMATION_ID:\s*([a-zA-Z0-9_.:-]+)/,
   ]) {
     const match = pattern.exec(comment.body);
     if (match?.[1]) return match[1];
@@ -562,14 +562,11 @@ export class GhGitHubReader implements T.GitHubReader {
     const page = record(contexts.pageInfo, "contexts.pageInfo");
     if (typeof page.hasNextPage !== "boolean")
       missing("contexts.pageInfo.hasNextPage", page.hasNextPage);
-    const pageCursor = optionalString(
+    const cursor = optionalString(
       page.endCursor,
       "contexts.pageInfo.endCursor"
     );
-    return {
-      checks,
-      endCursor: page.hasNextPage && pageCursor ? pageCursor : null,
-    };
+    return { checks, endCursor: page.hasNextPage && cursor ? cursor : null };
   }
   async reviewThreads(
     context: T.PrContext

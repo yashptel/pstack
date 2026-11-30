@@ -220,11 +220,11 @@ it("annotates Bugbot threads with distinct review-pass counts", () => {
                 comments: {
                   nodes: [
                     {
-                      body: "AUTOMATION_ID: run-2 severity high",
+                      body: "CURSOR_AUTOMATION_ID: run-2 severity high",
                       createdAt: "now",
                       path: null,
                       line: null,
-                      author: { login: "automated-review" },
+                      author: { login: "cursor" },
                     },
                   ],
                 },
