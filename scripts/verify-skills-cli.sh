@@ -35,4 +35,10 @@ cmp -s "$root/.agents/skills/poteto-mode/SKILL.md" "$codex_installed" || {
 	exit 1
 }
 
-printf 'skills CLI discovered %s portable skills and copied poteto-mode correctly for Claude Code and Codex\n' "$expected"
+(cd "$codex_tmp" && npx --yes skills add "$root" --agent codex --skill statechart --copy --yes --json > /dev/null)
+[ -x "$codex_tmp/.agents/skills/statechart/scripts/statechart" ] || {
+	printf 'skills CLI verification failed: the statechart launcher is not executable after install\n' >&2
+	exit 1
+}
+
+printf 'skills CLI discovered %s portable skills, copied poteto-mode for Claude Code and Codex, and kept the statechart launcher executable\n' "$expected"
