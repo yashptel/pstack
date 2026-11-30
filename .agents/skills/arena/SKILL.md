@@ -14,7 +14,7 @@ Every candidate gets the same prompt, so the prompt is the contract.
 
 1. State the artifact each candidate is producing.
 2. Derive the rubric, 3-6 concrete gradeable criteria for what success looks like on *this* task. It is the picker's tool in Phase D. Candidates only see the task.
-3. Pick the runners from the configured `arena runners` list in the pstack model configuration that the **setup-pstack** skill writes. Without one, run each seat on the current host's model. An `auto` or `inherit-parent` entry is the parent model, so spawn that subagent without a model override. If the host rejects a model, use the nearest valid model of the same family or drop the seat, keep at least two runners, and say so. Families go by model-name prefix, and the longest match wins. Spawn more for multiple design directions, and repeat one model when the work is generation-bound, not judgment-sensitive. Pick each subagent's reasoning level per the Subagents section of the **poteto-mode** skill.
+3. Pick the runners from the configured `arena runners` list in the pstack model configuration that the **setup-pstack** skill writes. Without one, run each seat on the current host's model. An `auto` or `inherit-parent` entry is the parent model, so spawn that subagent without a model override. If the host rejects a model, use the nearest valid model of the same family or drop the seat, keep at least two runners, and say so. A model's family is the part of its name before the first hyphen. Spawn more for multiple design directions, and repeat one model when the work is generation-bound, not judgment-sensitive. Pick each subagent's reasoning level per the Subagents section of the **poteto-mode** skill.
 4. Give each candidate its own output location (a git worktree where possible, otherwise `/tmp/arena-<slug>/candidate-<n>/`), per the **separate-before-serializing-shared-state** principle skill.
 
 ## Phase B: Fan out
@@ -25,7 +25,7 @@ If a candidate produces no output, proceed with N-1 and note the dropout.
 
 ## Phase C: Cross-judge
 
-After all Phase B candidates complete, spawn one read-only judge subagent from the configured `arena cross-judge pool` list. The judge never runs on the parent's model, so use the first entry that is a different model. An `auto` or `inherit-parent` entry is the parent model. If you do not know the parent's model, use the first real entry and say that the different-model check did not run. Without a configured pool, run the judge on the current host's model and say the same. If the host rejects a model, use the nearest valid model of the same family, then the next such entry, or skip the judge, and say so. While you read in Phase D, the judge scores each candidate, by path label, on each rubric criterion and recommends a base.
+After all Phase B candidates complete, spawn one read-only judge subagent from the configured `arena cross-judge pool` list. When a pool is configured, the judge never runs on the parent's model, so use the first entry that is a different model. An `auto` or `inherit-parent` entry is the parent model. If you do not know the parent's model, use the first real entry and say that the different-model check did not run. Without a configured pool, run the judge on the current host's model and say the same. If the host rejects a model, use the nearest valid model of the same family, then the next such entry, or skip the judge, and say so. While you read in Phase D, the judge scores each candidate, by path label, on each rubric criterion and recommends a base.
 
 ## Phase D: Pick a base
 

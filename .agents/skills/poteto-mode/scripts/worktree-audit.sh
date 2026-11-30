@@ -70,7 +70,6 @@ fi
 [ -s "$prs" ] || echo "[]" > "$prs"
 
 # Transcripts: set AGENT_TRANSCRIPT_DIR to the current host's transcript directory.
-slug=$(printf '%s' "$main_wt" | sed 's#^/##; s#/#-#g')
 transcripts="${AGENT_TRANSCRIPT_DIR:-}"
 now=$(date +%s)
 

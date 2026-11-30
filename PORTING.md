@@ -26,7 +26,7 @@ This repo ports [pstack](https://github.com/cursor/plugins/tree/main/pstack) to 
 | `run_in_background: true` | in the background, when the host supports it |
 | `environment: "cloud"`, Cursor cloud agents | a separate worker environment when the host offers one. Otherwise workers run locally in their own worktree, and N stays small. |
 | `cloud_base_branch` | the host's native base-branch option, or tell the worker to check out the branch first |
-| `resume` | spawn a fresh subagent and paste the earlier result into its brief |
+| `resume` | reuse the subagent when the host can resume it, otherwise spawn a fresh subagent and paste the earlier result into its brief |
 | `file_attachments` | list the paths in the brief |
 | `AskQuestion` | ask the user with the host's native question mechanism |
 | `Read`, `Grep`, `Glob`, `Bash` as tool names | plain verbs: read, search, run |
@@ -38,7 +38,7 @@ This repo ports [pstack](https://github.com/cursor/plugins/tree/main/pstack) to 
 | `~/.cursor/plugins/` | wherever the host installed the skill |
 | `/loop`, `/goal`, Cursor Automations, routines, webhooks | the host's scheduled or recurring wake, when it has one |
 | `cursor-team-kit` skills: `/deslop`, `control-ui`, `control-cli` | the inline instructions in the **poteto-mode** skill: a slop pass, and verification on the real surface with a repeatable harness |
-| Cursor's built-in `create-skill` | the skill-authoring loop |
+| Cursor's built-in `create-skill` | the Authoring or modifying a skill playbook in the **poteto-mode** skill, which uses the host's skill-authoring workflow when it has one |
 | A link out of the catalog, such as `../../README.md` or `../../docs/guide/` | `https://github.com/yashptel/pstack/blob/main/<path>` |
 
 A step that needs a feature the host lacks becomes one line in the reply, `Skipped: <step>. <reason>.`, and the run continues.
