@@ -13,10 +13,17 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Report upstream changes
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: scripts/sync-upstream.sh --publish
+      - name: Attach the full report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: sync-report
+          path: sync-report.md
+          if-no-files-found: ignore

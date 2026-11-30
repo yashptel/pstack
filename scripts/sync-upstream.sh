@@ -9,6 +9,10 @@ esac
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
+# GitHub rejects a PR body over 65,536 characters. Leave room for the note
+# that says where the rest of the report is.
+BODY_LIMIT=60000
+
 BASE=$(python3 -c "import json;print(json.load(open('.sync-baseline.json'))['baseline_sha'])")
 
 git remote get-url upstream >/dev/null 2>&1 || git remote add upstream https://github.com/cursor/plugins
@@ -130,13 +134,33 @@ classify() {
   echo "### Upstream diff"
   echo
   echo '```diff'
-  git diff "$BASE" "$HEAD_SHA" -- pstack/ | head -c 40000
+  # Process substitution keeps git out of the pipeline, so head closing early
+  # is not a SIGPIPE failure under pipefail.
+  head -c 40000 < <(git diff "$BASE" "$HEAD_SHA" -- pstack/)
   echo '```'
   echo
   echo "_Diff truncated at 40 KB if longer; run \`git diff $BASE $HEAD_SHA -- pstack/\` for the rest._"
 } > sync-report.md
 
 echo "wrote sync-report.md ($(wc -l < sync-report.md) lines)"
+
+if [ -n "${GITHUB_RUN_ID:-}" ]; then
+  FULL_REPORT="the \`sync-report\` artifact on [this workflow run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+else
+  FULL_REPORT="\`sync-report.md\` from \`scripts/sync-upstream.sh\`"
+fi
+if [ "$(wc -c < sync-report.md)" -le "$BODY_LIMIT" ]; then
+  cp sync-report.md sync-pr-body.md
+else
+  {
+    LC_ALL=C awk -v limit="$BODY_LIMIT" '
+      /^### Upstream diff/ { exit }
+      { size += length($0) + 1; if (size > limit) exit; print }
+    ' sync-report.md
+    echo
+    echo "_The report is longer than a PR body allows, so it stops here. The full checklist and diff are in $FULL_REPORT._"
+  } > sync-pr-body.md
+fi
 
 if [ "$MODE" = "--dry-run" ]; then exit 0; fi
 
@@ -156,6 +180,12 @@ git push -qf origin "$BRANCH"
 # -R is not optional: the `upstream` remote points at cursor/plugins, and gh
 # will happily resolve to it and try to open the PR against poteto's repo.
 ORIGIN_REPO=$(git remote get-url origin | sed -E 's#(git@github.com:|https://github.com/)##; s#\.git$##')
-gh pr create -R "$ORIGIN_REPO" \
-  --title "Upstream sync: ${HEAD_SHA:0:7}" \
-  --body-file sync-report.md --head "$BRANCH" --base main
+# A week with no upstream movement reruns on the same branch, which already
+# has a PR. Refresh it instead of failing on a duplicate create.
+if [ "$(gh pr list -R "$ORIGIN_REPO" --head "$BRANCH" --state open --json number --jq length)" -gt 0 ]; then
+  gh pr edit "$BRANCH" -R "$ORIGIN_REPO" --body-file sync-pr-body.md
+else
+  gh pr create -R "$ORIGIN_REPO" \
+    --title "Upstream sync: ${HEAD_SHA:0:7}" \
+    --body-file sync-pr-body.md --head "$BRANCH" --base main
+fi
