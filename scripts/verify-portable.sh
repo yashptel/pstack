@@ -17,7 +17,7 @@ stray_entry=$(find "$skills_root" -mindepth 1 -maxdepth 1 ! -type d -print -quit
 first_skill=$(find "$skills_root" -mindepth 1 -maxdepth 1 -type d -print -quit)
 [ -n "$first_skill" ] || fail "catalog contains no skill directories"
 
-symlink=$(find "$skills_root" -type l -print -quit)
+symlink=$(find "$skills_root" -name node_modules -prune -o -type l -print -quit)
 [ -z "$symlink" ] || fail "catalog contains a symlink: ${symlink#$root/}"
 
 names=''
@@ -62,12 +62,19 @@ done < <(find "$skills_root" -mindepth 1 -maxdepth 1 -type d -print | LC_ALL=C s
 duplicates=$(printf '%s' "$names" | LC_ALL=C sort | uniq -d)
 [ -z "$duplicates" ] || fail "duplicate skill names: $(printf '%s' "$duplicates" | tr '\n' ' ')"
 
-forbidden_pattern='(\$pstack:|/pstack:|~/.codex|~/.claude|\.codex/|\.claude/|(^|[^[:alnum:]_])(codex|claude)([^[:alnum:]_]|$)|(^|[^[:alnum:]_])Cursor([^[:alnum:]_]|$)|CURSOR_AUTOMATION_ID|cursor_automation_id|AskQuestion|Agent[- ]tool|Task (subagent|call)|WebFetch|WebSearch|`(Task|Read|Write|Edit|Bash|Glob|Grep)`|(^|[^[:alnum:]_])(gpt-[0-9][[:alnum:]._-]*|claude-[[:alnum:]._-]+|o[1-9][[:alnum:]._-]*|sonnet|opus|haiku|gemini|deepseek|qwen|mistral|llama)([^[:alnum:]_]|$))'
+# Sigils, host paths, and model names are wrong in any file. Host and tool
+# names are wrong only in prose. Scripts talk to GitHub, where Bugbot posts as
+# the user `cursor` and a GraphQL page has a `cursor`.
+everywhere_pattern='(\$pstack:|/pstack:|~/.codex|~/.claude|\.codex/|\.claude/|(^|[^[:alnum:]_])(gpt-[0-9][[:alnum:]._-]*|claude-[[:alnum:]._-]+|o[1-9][[:alnum:]._-]*|sonnet|opus|haiku|gemini|deepseek|qwen|mistral|llama)([^[:alnum:]_]|$))'
+prose_pattern='((^|[^[:alnum:]_])(codex|claude)([^[:alnum:]_]|$)|(^|[^[:alnum:]_])Cursor([^[:alnum:]_]|$)|CURSOR_AUTOMATION_ID|cursor_automation_id|AskQuestion|Agent[- ]tool|Task (subagent|call)|WebFetch|WebSearch|`(Task|Read|Write|Edit|Bash|Glob|Grep)`)'
 set +e
-forbidden=$(LC_ALL=C grep -RinE -- "$forbidden_pattern" "$skills_root" 2>/dev/null)
-grep_status=$?
+forbidden_everywhere=$(LC_ALL=C grep -RinE --exclude-dir=node_modules -- "$everywhere_pattern" "$skills_root" 2>/dev/null)
+everywhere_status=$?
+forbidden_prose=$(LC_ALL=C grep -RinE --exclude-dir=node_modules --include='*.md' -- "$prose_pattern" "$skills_root" 2>/dev/null)
+prose_status=$?
 set -e
-[ "$grep_status" -eq 1 ] || [ "$grep_status" -eq 0 ] || fail "could not scan portable files"
+{ [ "$everywhere_status" -le 1 ] && [ "$prose_status" -le 1 ]; } || fail "could not scan portable files"
+forbidden=$(printf '%s\n%s\n' "$forbidden_everywhere" "$forbidden_prose" | sed '/^$/d')
 if [ -n "$forbidden" ]; then
 	printf 'portable verification failed: host-specific content found\n%s\n' "$forbidden" >&2
 	exit 1
@@ -124,7 +131,7 @@ scripts/watch-pr/watch-pr
 scripts/worktree-audit.sh
 EOF
 )
-actual_poteto_files=$(cd "$poteto_root" && find . -type f -print | sed 's#^\./##' | LC_ALL=C sort)
+actual_poteto_files=$(cd "$poteto_root" && find . -name node_modules -prune -o -type f -print | sed 's#^\./##' | LC_ALL=C sort)
 expected_poteto_files=$(printf '%s\n' "$expected_poteto_files" | sed '/^$/d' | LC_ALL=C sort)
 [ "$actual_poteto_files" = "$expected_poteto_files" ] || {
 	printf 'portable verification failed: poteto-mode file closure differs\n' >&2
