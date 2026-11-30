@@ -38,6 +38,8 @@ fi
 destinations() {
   case "$1" in
     pstack/docs/guide/*)  echo "docs/${1#pstack/docs/}" ;;
+    pstack/skills/make-bot-ui/*) return 0 ;;
+    pstack/skills/statechart/scripts/test/*) return 0 ;;
     pstack/skills/*)      echo ".agents/${1#pstack/}" ;;
     pstack/agents/comment-sicko.md) echo ".agents/skills/no-comments/references/comment-sicko.md" ;;
     *) return 0 ;;
