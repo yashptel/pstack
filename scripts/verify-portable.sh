@@ -65,7 +65,7 @@ duplicates=$(printf '%s' "$names" | LC_ALL=C sort | uniq -d)
 # Sigils, host paths, and model names are wrong in any file. Host and tool
 # names are wrong only in prose. Scripts talk to GitHub, where Bugbot posts as
 # the user `cursor` and a GraphQL page has a `cursor`.
-everywhere_pattern='(\$pstack:|/pstack:|~/.codex|~/.claude|\.codex/|\.claude/|(^|[^[:alnum:]_])(gpt-[0-9][[:alnum:]._-]*|claude-[[:alnum:]._-]+|o[1-9][[:alnum:]._-]*|sonnet|opus|haiku|gemini|deepseek|qwen|mistral|llama)([^[:alnum:]_]|$))'
+everywhere_pattern='(\$pstack:|/pstack:|~/.codex|~/.claude|\.codex/|\.claude/|(^|[^[:alnum:]_])(gpt-[0-9][[:alnum:]._-]*|claude-[[:alnum:]._-]+|grok-[0-9][[:alnum:]._-]*|o[1-9][[:alnum:]._-]*|sonnet|opus|haiku|fable|gemini|deepseek|qwen|mistral|llama)([^[:alnum:]_]|$))'
 prose_pattern='((^|[^[:alnum:]_])(codex|claude)([^[:alnum:]_]|$)|(^|[^[:alnum:]_])Cursor([^[:alnum:]_]|$)|CURSOR_AUTOMATION_ID|cursor_automation_id|AskQuestion|Agent[- ]tool|Task (subagent|call)|WebFetch|WebSearch|`(Task|Read|Write|Edit|Bash|Glob|Grep)`)'
 set +e
 forbidden_everywhere=$(LC_ALL=C grep -RinE --exclude-dir=node_modules -- "$everywhere_pattern" "$skills_root" 2>/dev/null)

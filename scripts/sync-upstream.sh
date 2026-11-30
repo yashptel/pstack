@@ -37,21 +37,9 @@ fi
 # Where an upstream path lands in this repo. Echoes zero or more local paths.
 destinations() {
   case "$1" in
-    pstack/automations/*) return 0 ;;                       # not ported
-    pstack/docs/guide/*)  echo "docs/${1#pstack/docs/}" ;;   # single shared copy
-    pstack/skills/*)
-      rel="${1#pstack/}"
-      echo "claude-code/$rel"
-      echo "codex/$rel"
-      echo ".agents/$rel" ;;
-    pstack/agents/*)
-      rel="${1#pstack/}"
-      echo "claude-code/$rel"
-      echo "codex/$rel" ;;
-    pstack/README.md)     echo "README.md" ;;
-    pstack/.cursor-plugin/plugin.json)
-      echo "claude-code/.claude-plugin/plugin.json"
-      echo "codex/.codex-plugin/plugin.json" ;;
+    pstack/docs/guide/*)  echo "docs/${1#pstack/docs/}" ;;
+    pstack/skills/*)      echo ".agents/${1#pstack/}" ;;
+    pstack/agents/comment-sicko.md) echo ".agents/skills/no-comments/references/comment-sicko.md" ;;
     *) return 0 ;;
   esac
 }
@@ -105,7 +93,7 @@ classify() {
           if [ -e "$d" ]; then
             echo "- [ ] \`$d\` — upstream ADDED this file and this tree already has one; reconcile the two"
           else
-            echo "- [ ] \`$d\` — **new upstream file**; port it into this tree (apply the sigil, path, model, and spawn passes)"
+            echo "- [ ] \`$d\` — **new upstream file**; port it and make it host-neutral (no sigils, host paths, host tool names, or model names)"
           fi
           additions=$((additions+1)); continue ;;
       esac
@@ -116,7 +104,7 @@ classify() {
           echo "- [ ] \`$d\` — identical to upstream at baseline, so this is **mechanical**: apply the hunk"
           mechanical=$((mechanical+1)) ;;
         light)
-          echo "- [ ] \`$d\` — diverges from baseline by only $n lines (likely the sigil/path pass), so this is **probably mechanical**; check the hunk does not touch a ported line"
+          echo "- [ ] \`$d\` — diverges from baseline by only $n lines (likely a host-neutral rewrite), so this is **probably mechanical**; check the hunk does not touch a ported line"
           mechanical=$((mechanical+1)) ;;
         rewritten)
           echo "- [ ] \`$d\` — **rewritten for this host** ($n lines diverge); re-make the decision, do not paste the hunk"

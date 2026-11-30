@@ -28,9 +28,9 @@ A perf prompt states the measurement, not a vibe:
 /poteto-mode startup takes 1.8s on this fixture. trace it, fix the measured cause, show me before and after.
 ```
 
-Each of these routes to its playbook ([Bug fix](../../claude-code/skills/poteto-mode/playbooks/bug-fix.md), [Feature](../../claude-code/skills/poteto-mode/playbooks/feature.md), [Refactoring](../../claude-code/skills/poteto-mode/playbooks/refactoring.md), [Perf issue](../../claude-code/skills/poteto-mode/playbooks/perf-issue.md)), and the playbook supplies the steps you didn't type: reproduce before fixing, name the data shape before implementing, pin behavior before restructuring, profile before optimizing.
+Each of these routes to its playbook ([Bug fix](../../.agents/skills/poteto-mode/playbooks/bug-fix.md), [Feature](../../.agents/skills/poteto-mode/playbooks/feature.md), [Refactoring](../../.agents/skills/poteto-mode/playbooks/refactoring.md), [Perf issue](../../.agents/skills/poteto-mode/playbooks/perf-issue.md)), and the playbook supplies the steps you didn't type: reproduce before fixing, name the data shape before implementing, pin behavior before restructuring, profile before optimizing.
 
-For sustained improvement of one number, there's the [Hillclimb playbook](../../claude-code/skills/poteto-mode/playbooks/hillclimb.md). Give it the metric, a target, and a floor on attempts, and it loops one hypothesis at a time with a frozen measurement harness. It keeps wins and reverts everything else.
+For sustained improvement of one number, there's the [Hillclimb playbook](../../.agents/skills/poteto-mode/playbooks/hillclimb.md). Give it the metric, a target, and a floor on attempts, and it loops one hypothesis at a time with a frozen measurement harness. It keeps wins and reverts everything else.
 
 ## Write the failing test first with `/tdd`
 
@@ -40,15 +40,15 @@ When a bug has a cheap local test path, the whole prompt can be two words:
 /tdd implement
 ```
 
-In context, that's enough. [`/tdd`](../../claude-code/skills/tdd/SKILL.md) writes the smallest test that fails for the intended reason, then the fix, then reruns the test. If a test would need broad harness setup or brittle mocks, the skill says so and uses the closest executable check instead. Don't force a test where a real command is stronger evidence.
+In context, that's enough. [`/tdd`](../../.agents/skills/tdd/SKILL.md) writes the smallest test that fails for the intended reason, then the fix, then reruns the test. If a test would need broad harness setup or brittle mocks, the skill says so and uses the closest executable check instead. Don't force a test where a real command is stronger evidence.
 
 ## Let the TypeScript rules load themselves
 
-[`typescript-best-practices`](../../claude-code/skills/typescript-best-practices/SKILL.md) has no slash command in your workflow. It loads whenever the agent touches a `.ts` or `.tsx` file and turns the type-system principles into concrete rules: discriminated unions, `unknown` at boundaries, exhaustive variants, schema-derived types.
+[`typescript-best-practices`](../../.agents/skills/typescript-best-practices/SKILL.md) has no slash command in your workflow. It loads whenever the agent touches a `.ts` or `.tsx` file and turns the type-system principles into concrete rules: discriminated unions, `unknown` at boundaries, exhaustive variants, schema-derived types.
 
 ## Clean before you commit
 
-The [Opening a PR playbook](../../claude-code/skills/poteto-mode/playbooks/opening-a-pr.md) strips AI slop from the diff before each commit and applies [`/unslop`](../../claude-code/skills/unslop/SKILL.md) to the PR description and commit bodies. The slop-strip pass is not a separate skill in this port — upstream routed it to a `cursor-team-kit` skill that does not travel, so the playbook asks for the same outcome in plain words: remove narrating comments, unsupported guards, dead compatibility paths, and unrelated edits.
+The [Opening a PR playbook](../../.agents/skills/poteto-mode/playbooks/opening-a-pr.md) strips AI slop from the diff before each commit and applies [`/unslop`](../../.agents/skills/unslop/SKILL.md) to the PR description and commit bodies. The slop-strip pass is not a separate skill in this port — upstream routed it to a `cursor-team-kit` skill that does not travel, so the playbook asks for the same outcome in plain words: remove narrating comments, unsupported guards, dead compatibility paths, and unrelated edits.
 
 For prose, `/unslop` takes a target and any extra rules you have:
 
@@ -66,7 +66,7 @@ Comments need their own pass, and not from the agent that wrote them. An author 
 /no-comments the diff
 ```
 
-[`/no-comments`](../../claude-code/skills/no-comments/SKILL.md) spawns [Comment Sicko](../../claude-code/agents/comment-sicko.md), a read-only reviewer with a short keep list: license headers, doc comments on a public API, links that explain what code can't, behavior forced by an external dependency you can't reshape. Everything else goes. A surprise in your own code gets no such pass. The comment comes back as a refactor flag, and `/no-comments` fixes the flags it accepts at the root cause. When a comment claims a constraint, "do not remove", the skill offers to encode the claim as a type, test, or lint. Either way, the comment comes out.
+[`/no-comments`](../../.agents/skills/no-comments/SKILL.md) spawns [Comment Sicko](../../.agents/skills/no-comments/references/comment-sicko.md), a read-only reviewer with a short keep list: license headers, doc comments on a public API, links that explain what code can't, behavior forced by an external dependency you can't reshape. Everything else goes. A surprise in your own code gets no such pass. The comment comes back as a refactor flag, and `/no-comments` fixes the flags it accepts at the root cause. When a comment claims a constraint, "do not remove", the skill offers to encode the claim as a type, test, or lint. Either way, the comment comes out.
 
 The division of labor is worth keeping straight. a slop-strip pass cleans slop out of the code, `/unslop` cleans it out of prose, and `/no-comments` hands the comments to a reviewer who didn't write them.
 

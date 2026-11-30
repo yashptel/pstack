@@ -25,12 +25,10 @@ done
 git -C "$UP" add -A
 git -C "$UP" -c user.email=t@t -c user.name=t commit -qm head
 
-PORT="$TMP/port"; mkdir -p "$PORT/claude-code/skills" "$PORT/codex/skills" "$PORT/.agents/skills" "$PORT/scripts"
+PORT="$TMP/port"; mkdir -p "$PORT/.agents/skills" "$PORT/scripts"
 cp "$ROOT/scripts/sync-upstream.sh" "$PORT/scripts/"
-for t in claude-code codex .agents; do
-  printf 'baseline\n' > "$PORT/$t/skills/edited.md"
-  printf 'goes away\n' > "$PORT/$t/skills/doomed.md"
-done
+printf 'baseline\n' > "$PORT/.agents/skills/edited.md"
+printf 'goes away\n' > "$PORT/.agents/skills/doomed.md"
 cat > "$PORT/.sync-baseline.json" <<JSON
 { "baseline_sha": "$BASE" }
 JSON
