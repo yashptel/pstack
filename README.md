@@ -47,6 +47,7 @@ These parts of upstream are not ported:
 - `make-bot-ui`, which depends on Cursor-only routines, webhooks, and UI tooling.
 - The Cursor-specific multi-phase plan checker.
 - The `poteto-agent` subagent definition. Skills spawn the host's own subagents.
+- The `statechart` skill's test corpus, which would quadruple the install size. The skill and its CLI ship.
 
 ## Layout
 
@@ -62,7 +63,7 @@ A release tag tracks upstream with a port suffix. `0.15.2-port.2` is upstream `0
 
 The `Upstream sync` workflow runs every Monday. It opens a PR with a checklist of upstream changes since the baseline. `scripts/sync-upstream.sh` writes the same report locally without opening a PR.
 
-To do a sync, run `scripts/sync-upstream.sh --apply`. It merges each upstream change into the working tree, lists the files left with conflict markers, and records the new baseline. Resolve the conflicts, make any new text host-neutral, run the checks below, and commit the result with `.sync-baseline.json`.
+To do a sync, run `scripts/sync-upstream.sh --apply`. It merges each upstream change into the working tree, lists the files left with conflict markers, and records the new baseline. Resolve the conflicts with the rules in [PORTING.md](./PORTING.md), run the checks below, and commit the result with `.sync-baseline.json`.
 
 Run the maintainer checks with these commands:
 
