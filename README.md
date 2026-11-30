@@ -62,6 +62,8 @@ A release tag tracks upstream with a port suffix. `0.15.2-port.2` is upstream `0
 
 The `Upstream sync` workflow runs every Monday. It opens a PR with a checklist of upstream changes since the baseline. `scripts/sync-upstream.sh` writes the same report locally without opening a PR.
 
+To do a sync, run `scripts/sync-upstream.sh --apply`. It merges each upstream change into the working tree, lists the files left with conflict markers, and records the new baseline. Resolve the conflicts, make any new text host-neutral, run the checks below, and commit the result with `.sync-baseline.json`.
+
 Run the maintainer checks with these commands:
 
 ```bash

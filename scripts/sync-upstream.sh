@@ -3,8 +3,8 @@ set -euo pipefail
 
 MODE=${1:---dry-run}
 case "$MODE" in
-  --dry-run|--publish) ;;
-  *) echo "usage: $0 [--dry-run|--publish]" >&2; exit 2 ;;
+  --dry-run|--apply|--publish) ;;
+  *) echo "usage: $0 [--dry-run|--apply|--publish]" >&2; exit 2 ;;
 esac
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
@@ -152,15 +152,64 @@ fi
 
 if [ "$MODE" = "--dry-run" ]; then exit 0; fi
 
-BRANCH="sync/upstream-${HEAD_SHA:0:7}"
-git checkout -qB "$BRANCH"
-python3 - "$HEAD_SHA" <<'PY'
+record_baseline() {
+  python3 - "$HEAD_SHA" <<'PY'
 import json,sys,datetime
 p='.sync-baseline.json'; d=json.load(open(p))
 d['baseline_sha']=sys.argv[1]
 d['baseline_date']=datetime.date.today().isoformat()
 json.dump(d,open(p,'w'),indent=2); open(p,'a').write('\n')
 PY
+}
+
+# --apply does the mechanical half of a sync in the working tree: a three-way
+# merge (local, baseline, upstream) for each edit, a copy for each addition,
+# and a delete for each deletion. Conflicts and host-specific text are left
+# for the maintainer, who reviews the result and commits it with the baseline.
+if [ "$MODE" = "--apply" ]; then
+  base_copy=$(mktemp); head_copy=$(mktemp)
+  trap 'rm -f "$base_copy" "$head_copy"' EXIT
+  conflicts=0
+  while IFS=$'\t' read -r status up; do
+    [ -n "$up" ] || continue
+    while IFS= read -r d; do
+      [ -n "$d" ] || continue
+      case "$status" in
+        D*)
+          if [ -e "$d" ]; then rm -- "$d"; echo "deleted   $d"; fi ;;
+        A*)
+          if [ -e "$d" ]; then
+            echo "exists    $d (upstream added it too; reconcile by hand)"
+          else
+            mkdir -p "$(dirname "$d")"
+            git show "$HEAD_SHA:$up" > "$d"
+            if [ "$(git ls-tree "$HEAD_SHA" -- "$up" | cut -d' ' -f1)" = 100755 ]; then chmod +x "$d"; fi
+            echo "added     $d"
+          fi ;;
+        *)
+          if [ ! -e "$d" ]; then
+            echo "missing   $d (decide whether it should exist)"
+            continue
+          fi
+          git show "$BASE:$up" > "$base_copy"
+          git show "$HEAD_SHA:$up" > "$head_copy"
+          if git merge-file -L local -L baseline -L upstream "$d" "$base_copy" "$head_copy"; then
+            echo "merged    $d"
+          else
+            echo "CONFLICT  $d"
+            conflicts=$((conflicts+1))
+          fi ;;
+      esac
+    done <<< "$(destinations "$up")"
+  done <<< "$CHANGED"
+  record_baseline
+  echo "$conflicts files have conflict markers. Baseline set to $HEAD_SHA."
+  exit 0
+fi
+
+BRANCH="sync/upstream-${HEAD_SHA:0:7}"
+git checkout -qB "$BRANCH"
+record_baseline
 git add .sync-baseline.json
 git -c user.name="pstack sync" -c user.email="noreply@github.com" \
   commit -qm "Sync baseline to upstream ${HEAD_SHA:0:7}"
