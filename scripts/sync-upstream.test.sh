@@ -4,18 +4,23 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 
-# A fake upstream: baseline has edited.md and doomed.md; HEAD edits one,
-# deletes the other, and adds a third.
+# A fake upstream: baseline has edited.md, kept.md, and doomed.md. HEAD edits
+# the first two, deletes the third, and adds fresh.md and an executable script.
 UP="$TMP/upstream"; mkdir -p "$UP/pstack/skills"
 git -C "$UP" init -q
 printf 'baseline\n' > "$UP/pstack/skills/edited.md"
+printf 'one\ntwo\nthree\n' > "$UP/pstack/skills/kept.md"
 printf 'goes away\n' > "$UP/pstack/skills/doomed.md"
 git -C "$UP" add -A
 git -C "$UP" -c user.email=t@t -c user.name=t commit -qm base
 BASE=$(git -C "$UP" rev-parse HEAD)
 printf 'baseline changed\n' > "$UP/pstack/skills/edited.md"
+printf 'one\ntwo\nTHREE\n' > "$UP/pstack/skills/kept.md"
 rm "$UP/pstack/skills/doomed.md"
 printf 'brand new\n' > "$UP/pstack/skills/fresh.md"
+mkdir -p "$UP/pstack/skills/tool"
+printf '#!/bin/sh\n' > "$UP/pstack/skills/tool/run.sh"
+chmod +x "$UP/pstack/skills/tool/run.sh"
 # Enough new files that the diff passes the 40 KB cut and the report passes
 # GitHub's PR body limit, the two sizes the weekly job hit.
 mkdir -p "$UP/pstack/skills/bulk"
@@ -28,6 +33,7 @@ git -C "$UP" -c user.email=t@t -c user.name=t commit -qm head
 PORT="$TMP/port"; mkdir -p "$PORT/.agents/skills" "$PORT/scripts"
 cp "$ROOT/scripts/sync-upstream.sh" "$PORT/scripts/"
 printf 'baseline\n' > "$PORT/.agents/skills/edited.md"
+printf 'one, rewritten for the port\ntwo\nthree\n' > "$PORT/.agents/skills/kept.md"
 printf 'goes away\n' > "$PORT/.agents/skills/doomed.md"
 cat > "$PORT/.sync-baseline.json" <<JSON
 { "baseline_sha": "$BASE" }
@@ -68,5 +74,17 @@ if [ "$(wc -c < "$BODY")" -le 65536 ] && grep -q 'longer than a PR body allows' 
 else
   echo "  FAIL PR body is missing, too long, or does not point at the full report"; fail=1
 fi
+
+APPLY_OUT=$(cd "$PORT" && ./scripts/sync-upstream.sh --apply)
+HEAD=$(git -C "$UP" rev-parse HEAD)
+applied() { if eval "$2"; then echo "  ok   $1"; else echo "  FAIL $1"; fail=1; fi; }
+echo "sync-upstream --apply:"
+applied "an upstream edit merges with a port rewrite" '[ "$(cat "$PORT/.agents/skills/kept.md")" = "$(printf "one, rewritten for the port\ntwo\nTHREE")" ]'
+applied "an unchanged file takes the upstream edit" '[ "$(cat "$PORT/.agents/skills/edited.md")" = "baseline changed" ]'
+applied "an upstream delete removes the file"      '[ ! -e "$PORT/.agents/skills/doomed.md" ]'
+applied "an upstream add copies the file"          '[ "$(cat "$PORT/.agents/skills/fresh.md")" = "brand new" ]'
+applied "an added script stays executable"        '[ -x "$PORT/.agents/skills/tool/run.sh" ]'
+applied "the baseline moves to upstream HEAD"      'grep -q "\"baseline_sha\": \"$HEAD\"" "$PORT/.sync-baseline.json"'
+applied "a clean merge reports no conflicts"       'grep -q "^0 files have conflict markers" <<< "$APPLY_OUT"'
 
 [ "$fail" -eq 0 ] && echo "PASS" || { echo "FAIL"; exit 1; }
